@@ -115,11 +115,11 @@ class Issue
                     return $line;
                 })->implode("\n");
 
-            $method = tap($reflector->getMethod('getHighlightedLines'))->setAccessible(true);
+            $method = $reflector->getMethod('getHighlightedLines');
             $tokenLines = $method->invoke($highlighter, "<?php\n".$diff);
             $tokenLines = array_slice($tokenLines, 3);
 
-            $method = tap($reflector->getMethod('colorLines'))->setAccessible(true);
+            $method = $reflector->getMethod('colorLines');
 
             /** @var array<int, string> $lines */
             $lines = $method->invoke($highlighter, $tokenLines);
