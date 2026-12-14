@@ -56,12 +56,7 @@ class ConfigurationResolverFactory
             new Config('default'),
             [
                 'allow-risky' => 'yes',
-                'config' => implode(DIRECTORY_SEPARATOR, [
-                    dirname(__DIR__, 2),
-                    'resources',
-                    'presets',
-                    sprintf('%s.php', $preset),
-                ]),
+                'config' => ConfigurationFactory::compile(),
                 'diff' => $output->isVerbose(),
                 'dry-run' => $input->getOption('test') || $input->getOption('bail'),
                 'path' => $path,

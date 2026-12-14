@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use App\Repositories\ConfigurationJsonRepository;
+use App\Factories\ConfigurationFactory;
 use PhpCsFixer\Fixer\FixerInterface;
 use PhpCsFixer\FixerFactory;
 use PhpCsFixer\RuleSet\RuleSet;
@@ -95,6 +95,7 @@ class PhpFragmentFormatter
 
         $factory = new FixerFactory;
         $factory->registerBuiltInFixers();
+        $factory->registerCustomFixers(ConfigurationFactory::customFixers());
         $factory->useRuleSet(new RuleSet($rules));
         $factory->setWhitespacesConfig(new WhitespacesFixerConfig('    ', "\n"));
 
@@ -108,42 +109,6 @@ class PhpFragmentFormatter
      */
     private function rules(): array
     {
-        if (($rules = $this->rulesFromArgv()) !== null) {
-            return $rules;
-        }
-
-        $preset = resolve(ConfigurationJsonRepository::class)->preset();
-
-        $config = require implode(DIRECTORY_SEPARATOR, [
-            dirname(__DIR__, 2), 'resources', 'presets', "{$preset}.php",
-        ]);
-
-        return $config->getRules();
-    }
-
-    /**
-     * The ruleset php-cs-fixer passes to a parallel worker via "--rules", or null.
-     *
-     * @return array<string, mixed>|null
-     */
-    private function rulesFromArgv(): ?array
-    {
-        $argv = $_SERVER['argv'] ?? [];
-
-        foreach ($argv as $i => $arg) {
-            if ($arg === '--rules') {
-                $json = $argv[$i + 1] ?? null;
-            } elseif (str_starts_with($arg, '--rules=')) {
-                $json = substr($arg, strlen('--rules='));
-            } else {
-                continue;
-            }
-
-            $rules = is_string($json) ? json_decode($json, true) : null;
-
-            return is_array($rules) ? $rules : null;
-        }
-
-        return null;
+        return ConfigurationFactory::loadedRules() ?? ConfigurationFactory::rules();
     }
 }

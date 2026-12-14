@@ -122,7 +122,7 @@ class FixCode
         $input->setOption('diff', ! $resolver->getDiffer() instanceof NullDiffer);
         $input->setOption('stop-on-violation', $resolver->shouldStopOnViolation());
         $input->setOption('allow-risky', $resolver->getRiskyAllowed() ? 'yes' : 'no');
-        $input->setOption('rules', json_encode($resolver->getRules()));
+        $input->setOption('config', $resolver->getConfigFile());
         $input->setOption('using-cache', $resolver->getUsingCache() ? 'yes' : 'no');
         $input->setOption('cache-file', $this->input->getOption('cache-file'));
 

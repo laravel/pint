@@ -1,8 +1,6 @@
 <?php
 
-use App\Factories\ConfigurationFactory;
-
-return ConfigurationFactory::preset([
+return [
     'array_indentation' => true,
     'array_syntax' => ['syntax' => 'short'],
     'binary_operator_spaces' => [
@@ -264,4 +262,4 @@ return ConfigurationFactory::preset([
         'identical' => false,
         'less_and_greater' => false,
     ],
-]);
+];

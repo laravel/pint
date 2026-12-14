@@ -1,8 +1,6 @@
 <?php
 
-use App\Factories\ConfigurationFactory;
-
-return ConfigurationFactory::preset([
+return [
     '@PER-CS' => true,
     'no_unused_imports' => true,
-]);
+];

@@ -1,5 +1,6 @@
 <?php
 
+use App\Factories\ConfigurationFactory;
 use App\Repositories\ConfigurationJsonRepository;
 use App\Support\PhpFragmentFormatter;
 use Tests\TestCase;
@@ -127,3 +128,12 @@ it('keeps the closing tag of an island when the preset enables it through a rule
 
     expect($out)->toContain('?>');
 })->with(['per', 'psr12', 'symfony']);
+
+it('uses the rules of the configuration PHP CS Fixer loaded', function () {
+    // Parallel workers have no command input, only the compiled configuration.
+    ConfigurationFactory::fromCompiled(['rules' => ['@PER-CS' => true, 'single_quote' => true], 'finder' => []]);
+
+    $out = (new PhpFragmentFormatter)->format("<?php \$label = \"Total\"; ?>\n");
+
+    expect($out)->toContain("'Total'")->toContain('?>');
+});

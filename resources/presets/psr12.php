@@ -1,8 +1,6 @@
 <?php
 
-use App\Factories\ConfigurationFactory;
-
-return ConfigurationFactory::preset([
+return [
     '@PSR12' => true,
     'no_unused_imports' => true,
-]);
+];

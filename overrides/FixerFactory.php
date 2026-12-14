@@ -14,12 +14,8 @@ declare(strict_types=1);
 
 namespace PhpCsFixer;
 
-use App\BladeFormatter;
-use App\Fixers\LaravelBlade\Fixer as LaravelBladeFixer;
 use App\Fixers\LaravelBlade\NoUnusedImportsFixer as BladeAwareNoUnusedImportsFixer;
 use App\Fixers\LaravelBlade\SkipBladeFilesFixer;
-use App\Fixers\PrettierCacheFingerprint;
-use App\Fixers\TypeAnnotationsOnlyFixer;
 use PhpCsFixer\ConfigurationException\InvalidFixerConfigurationException;
 use PhpCsFixer\Fixer\ConfigurableFixerInterface;
 use PhpCsFixer\Fixer\FixerInterface;
@@ -33,9 +29,9 @@ use Symfony\Component\Finder\Finder as SymfonyFinder;
 use Symfony\Component\Finder\SplFileInfo;
 
 /**
- * This overrides the default "FixerFactory" to register
- * Pint's custom fixers alongside the built-in ones,
- * ensuring they are available in parallel worker processes.
+ * This overrides the default "FixerFactory" to wrap the built-in
+ * fixers that are unsafe to run on Blade templates. Pint's own
+ * custom fixers are registered through the configuration.
  *
  * @internal
  */
@@ -130,12 +126,6 @@ final class FixerFactory
 
             $this->registerFixer($fixer, false);
         }
-
-        $this->registerCustomFixers([
-            new TypeAnnotationsOnlyFixer,
-            new LaravelBladeFixer(resolve(BladeFormatter::class)),
-            new PrettierCacheFingerprint,
-        ]);
 
         return $this;
     }
