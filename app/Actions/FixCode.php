@@ -9,7 +9,10 @@ use PhpCsFixer\Console\ConfigurationResolver;
 use PhpCsFixer\Differ\NullDiffer;
 use PhpCsFixer\Error\ErrorsManager;
 use PhpCsFixer\Runner\Parallel\ParallelConfig;
+use PhpCsFixer\Runner\Parallel\ParallelConfigFactory;
 use PhpCsFixer\Runner\Runner;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -58,10 +61,8 @@ class FixCode
             $this->progress->subscribe();
         }
 
-        $method = $this->input->getOption('parallel') ? 'fixParallel' : 'fixSequential';
-
         /** @var array<string, array{appliedFixers: array<int, string>, diff: string}> $changes */
-        $changes = (fn () => $this->{$method}())->call(new Runner(
+        $changes = (new Runner(
             $resolver->getFinder(),
             $resolver->getFixers(),
             $resolver->getDiffer(),
@@ -73,8 +74,8 @@ class FixCode
             $resolver->getDirectory(),
             $resolver->shouldStopOnViolation(),
             $this->getParallelConfig($resolver),
-            $this->getInput($resolver),
-        ));
+            $this->getWorkerInput($resolver),
+        ))->fix();
 
         return tap([$totalFiles, $changes], fn () => $this->progress->unsubscribe());
     }
@@ -84,9 +85,13 @@ class FixCode
      */
     private function getParallelConfig(ConfigurationResolver $resolver): ParallelConfig
     {
+        if (! $this->input->getOption('parallel')) {
+            return ParallelConfigFactory::sequential();
+        }
+
         $maxProcesses = intval($this->input->getOption('max-processes') ?? 0);
 
-        if (! $this->input->getOption('parallel') || $maxProcesses < 1) {
+        if ($maxProcesses < 1) {
             return $resolver->getParallelConfig();
         }
 
@@ -100,30 +105,27 @@ class FixCode
     }
 
     /**
-     * Get the input for the PHP CS Fixer Runner.
+     * Get the input PHP CS Fixer uses to build the parallel worker commands.
      */
-    private function getInput(ConfigurationResolver $resolver): InputInterface
+    private function getWorkerInput(ConfigurationResolver $resolver): InputInterface
     {
-        // @phpstan-ignore-next-line
-        $definition = (fn () => $this->definition)->call($this->input);
+        $input = new ArrayInput([], new InputDefinition([
+            new InputOption('diff', null, InputOption::VALUE_REQUIRED),
+            new InputOption('stop-on-violation', null, InputOption::VALUE_REQUIRED),
+            new InputOption('allow-risky', null, InputOption::VALUE_REQUIRED),
+            new InputOption('config', null, InputOption::VALUE_REQUIRED),
+            new InputOption('rules', null, InputOption::VALUE_REQUIRED),
+            new InputOption('using-cache', null, InputOption::VALUE_REQUIRED),
+            new InputOption('cache-file', null, InputOption::VALUE_REQUIRED),
+        ]));
 
-        $definition->addOptions([
-            new InputOption('stop-on-violation', null, InputOption::VALUE_REQUIRED, ''),
-            new InputOption('allow-risky', null, InputOption::VALUE_REQUIRED, ''),
-            new InputOption('rules', null, InputOption::VALUE_REQUIRED, ''),
-            new InputOption('using-cache', null, InputOption::VALUE_REQUIRED, ''),
-        ]);
+        $input->setOption('diff', ! $resolver->getDiffer() instanceof NullDiffer);
+        $input->setOption('stop-on-violation', $resolver->shouldStopOnViolation());
+        $input->setOption('allow-risky', $resolver->getRiskyAllowed() ? 'yes' : 'no');
+        $input->setOption('rules', json_encode($resolver->getRules()));
+        $input->setOption('using-cache', $resolver->getUsingCache() ? 'yes' : 'no');
+        $input->setOption('cache-file', $this->input->getOption('cache-file'));
 
-        $this->input->setOption('stop-on-violation', $resolver->shouldStopOnViolation());
-        $this->input->setOption('allow-risky', $resolver->getRiskyAllowed() ? 'yes' : 'no');
-        $this->input->setOption('rules', json_encode($resolver->getRules()));
-        $this->input->setOption('using-cache', $resolver->getUsingCache() ? 'yes' : 'no');
-
-        $this->input->setOption('diff', ! $resolver->getDiffer() instanceof NullDiffer);
-
-        // Remove config option so it doesn't get passed to php-cs-fixer...
-        $this->input->setOption('config', null);
-
-        return $this->input;
+        return $input;
     }
 }
