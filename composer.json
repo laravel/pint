@@ -23,9 +23,9 @@
         "ext-xml": "*"
     },
     "require-dev": {
-        "composer/semver": "^3.6.1",
+        "composer/semver": "^3.6.2",
         "friendsofphp/php-cs-fixer": "^3.95.33",
-        "illuminate/view": "^13.46.0",
+        "illuminate/view": "^13.47.0",
         "larastan/larastan": "^3.16.0",
         "laravel-zero/framework": "^13.1.0",
         "laravel/prompts": "^0.3.29",
