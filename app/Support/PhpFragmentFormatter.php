@@ -84,7 +84,8 @@ class PhpFragmentFormatter
             return $this->fixers[$key];
         }
 
-        $rules = $this->rules();
+        // Expand rule sets such as "@PER-CS" first, so the denylist also removes the rules they enable...
+        $rules = (new RuleSet($this->rules()))->getRules();
 
         $deny = $fragment ? array_merge(self::DENYLIST, self::FRAGMENT_DENYLIST) : self::DENYLIST;
 
