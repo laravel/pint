@@ -114,3 +114,16 @@ it('formats an island the same way twice', function () {
 
     expect($formatter->format($once))->toBe($once);
 });
+
+it('keeps the closing tag of an island when the preset enables it through a rule set', function (string $preset) {
+    // "@PER-CS", "@PSR12" and "@Symfony" all enable "no_closing_tag", which would strip
+    // the closing tag the island needs. The denylist has to apply to the expanded rules.
+    app()->singleton(
+        ConfigurationJsonRepository::class,
+        fn () => new ConfigurationJsonRepository(null, $preset),
+    );
+
+    $out = (new PhpFragmentFormatter)->format("<?php \$label = \"Total\"; ?>\n");
+
+    expect($out)->toContain('?>');
+})->with(['per', 'psr12', 'symfony']);
