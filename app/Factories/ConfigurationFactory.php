@@ -77,9 +77,8 @@ class ConfigurationFactory
      */
     public static function compile(): string
     {
+        // Written straight into the file tempnam() created, which only this user can read or write...
         $path = tempnam(sys_get_temp_dir(), 'pint-config-');
-
-        rename($path, $path .= '.php');
 
         register_shutdown_function(fn () => @unlink($path));
 
