@@ -85,7 +85,7 @@ class PhpFragmentFormatter
         }
 
         // Expand rule sets such as "@PER-CS" first, so the denylist also removes the rules they enable...
-        $rules = (new RuleSet($this->rules()))->getRules();
+        $rules = (new RuleSet(ConfigurationFactory::loadedRules() ?? ConfigurationFactory::rules()))->getRules();
 
         $deny = $fragment ? array_merge(self::DENYLIST, self::FRAGMENT_DENYLIST) : self::DENYLIST;
 
@@ -100,15 +100,5 @@ class PhpFragmentFormatter
         $factory->setWhitespacesConfig(new WhitespacesFixerConfig('    ', "\n"));
 
         return $this->fixers[$key] = $factory->getFixers();
-    }
-
-    /**
-     * The rules Pint is applying to ".php" files in this run.
-     *
-     * @return array<string, mixed>
-     */
-    private function rules(): array
-    {
-        return ConfigurationFactory::loadedRules() ?? ConfigurationFactory::rules();
     }
 }
