@@ -44,5 +44,5 @@ it('compiles the configuration to a file PHP CS Fixer can load', function () {
         ->and($config->getRules())->toHaveKeys(['@PSR12', 'Pint/phpdoc_type_annotations_only'])
         ->and($files)->toBe(['Kept.php'])
         ->and($customFixers)->toContain('Pint/phpdoc_type_annotations_only', 'Pint/laravel_blade')
-        ->and(ConfigurationFactory::loadedRules())->toBe($config->getRules());
+        ->and(ConfigurationFactory::activeRules())->toBe($config->getRules());
 });

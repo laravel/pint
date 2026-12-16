@@ -55,7 +55,7 @@ class ConfigurationFactory
         $localConfiguration = resolve(ConfigurationJsonRepository::class);
 
         $rules = array_merge(
-            require static::presetPath($localConfiguration->preset()),
+            require dirname(__DIR__, 2)."/resources/presets/{$localConfiguration->preset()}.php",
             $localConfiguration->rules(),
         );
 
@@ -69,15 +69,11 @@ class ConfigurationFactory
     }
 
     /**
-     * Compile the configuration for the current run to a PHP CS Fixer config file.
-     *
-     * The main process and PHP CS Fixer's parallel workers both load this file through
-     * PHP CS Fixer's own "--config" option, so every process runs the exact same rules
-     * and custom fixers, without Pint having to hand the rules over in another way.
+     * Compile the run's configuration to a file the main process and its parallel workers load via "--config".
      */
     public static function compile(): string
     {
-        // Written straight into the file tempnam() created, which only this user can read or write...
+        // tempnam() creates the file atomically, readable by this user only...
         $path = tempnam(sys_get_temp_dir(), 'pint-config-');
 
         register_shutdown_function(fn () => @unlink($path));
@@ -88,6 +84,7 @@ class ConfigurationFactory
             var_export([
                 'rules' => static::rules(),
                 'finder' => resolve(ConfigurationJsonRepository::class)->finder(),
+                'notName' => static::notName(),
             ], true),
         ));
 
@@ -97,7 +94,7 @@ class ConfigurationFactory
     /**
      * Creates a PHP CS Fixer Configuration from a compiled configuration.
      *
-     * @param  array{rules: array<string, mixed>, finder: array<string, mixed>}  $compiled
+     * @param  array{rules: array<string, mixed>, finder: array<string, mixed>, notName: array<int, string>}  $compiled
      */
     public static function fromCompiled(array $compiled): ConfigInterface
     {
@@ -105,7 +102,7 @@ class ConfigurationFactory
 
         return (new Config)
             ->setParallelConfig(ParallelConfigFactory::detect())
-            ->setFinder(static::finderFrom($compiled['finder'], $compiled['rules']))
+            ->setFinder(static::finderFrom($compiled['finder'], $compiled['notName']))
             ->setRules($compiled['rules'])
             ->setRiskyAllowed(true)
             ->setUsingCache(true)
@@ -114,21 +111,13 @@ class ConfigurationFactory
     }
 
     /**
-     * The rules of the configuration PHP CS Fixer loaded in this process, if any.
+     * The rules of the configuration loaded in this process, or the run's rules if none is (e.g. in tests).
      *
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>
      */
-    public static function loadedRules(): ?array
+    public static function activeRules(): array
     {
-        return app()->bound(static::LOADED_RULES) ? app(static::LOADED_RULES) : null;
-    }
-
-    /**
-     * Get the path of the given preset's rules.
-     */
-    public static function presetPath(string $preset): string
-    {
-        return implode(DIRECTORY_SEPARATOR, [dirname(__DIR__, 2), 'resources', 'presets', "{$preset}.php"]);
+        return app()->bound(static::LOADED_RULES) ? app(static::LOADED_RULES) : static::rules();
     }
 
     /**
@@ -154,20 +143,20 @@ class ConfigurationFactory
     {
         $localConfiguration = resolve(ConfigurationJsonRepository::class);
 
-        return static::finderFrom($localConfiguration->finder(), $localConfiguration->rules());
+        return static::finderFrom($localConfiguration->finder(), static::notName());
     }
 
     /**
-     * Creates the finder instance from the given finder options and rules.
+     * Creates the finder instance from the given finder options and file names to ignore.
      *
      * @param  array<string, mixed>  $options
-     * @param  array<string, mixed>  $rules
+     * @param  array<int, string>  $notName
      * @return Finder
      */
-    protected static function finderFrom(array $options, array $rules)
+    protected static function finderFrom(array $options, array $notName)
     {
         $finder = Finder::create()
-            ->notName(static::notName($rules))
+            ->notName($notName)
             ->exclude(static::$exclude)
             ->ignoreDotFiles(true)
             ->ignoreVCS(true);
@@ -186,14 +175,13 @@ class ConfigurationFactory
     /**
      * The list of files to ignore, accounting for the [Pint/Laravel_blade].
      *
-     * @param  array<string, mixed>|null  $rules
      * @return array<int, string>
      */
-    public static function notName(?array $rules = null)
+    public static function notName()
     {
         $notName = static::$notName;
 
-        if (static::shouldExcludeBladeFiles($rules)) {
+        if (static::shouldExcludeBladeFiles()) {
             $notName[] = '*.blade.php';
         }
 
@@ -203,12 +191,11 @@ class ConfigurationFactory
     /**
      * Determine whether blade files should be excluded from formatting.
      *
-     * @param  array<string, mixed>|null  $rules
      * @return bool
      */
-    protected static function shouldExcludeBladeFiles(?array $rules = null)
+    protected static function shouldExcludeBladeFiles()
     {
-        $rules ??= resolve(ConfigurationJsonRepository::class)->rules();
+        $rules = resolve(ConfigurationJsonRepository::class)->rules();
 
         return ($rules['Pint/laravel_blade'] ?? false) === false;
     }

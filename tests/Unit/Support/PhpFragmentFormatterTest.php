@@ -131,7 +131,7 @@ it('keeps the closing tag of an island when the preset enables it through a rule
 
 it('uses the rules of the configuration PHP CS Fixer loaded', function () {
     // Parallel workers have no command input, only the compiled configuration.
-    ConfigurationFactory::fromCompiled(['rules' => ['@PER-CS' => true, 'single_quote' => true], 'finder' => []]);
+    ConfigurationFactory::fromCompiled(['rules' => ['@PER-CS' => true, 'single_quote' => true], 'finder' => [], 'notName' => []]);
 
     $out = (new PhpFragmentFormatter)->format("<?php \$label = \"Total\"; ?>\n");
 

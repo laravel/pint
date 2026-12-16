@@ -84,9 +84,8 @@ class PhpFragmentFormatter
             return $this->fixers[$key];
         }
 
-        // Expand rule sets such as "@PER-CS" first, so the denylist also removes the rules they enable.
-        // Outside a run (e.g. in tests) no configuration has been loaded, so resolve the rules directly...
-        $rules = (new RuleSet(ConfigurationFactory::loadedRules() ?? ConfigurationFactory::rules()))->getRules();
+        // Expand rule sets such as "@PER-CS" first, so the denylist also removes the rules they enable...
+        $rules = (new RuleSet(ConfigurationFactory::activeRules()))->getRules();
 
         $deny = $fragment ? array_merge(self::DENYLIST, self::FRAGMENT_DENYLIST) : self::DENYLIST;
 
