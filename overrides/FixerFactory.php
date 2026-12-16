@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace PhpCsFixer;
 
 use App\BladeFormatter;
+use App\Factories\ConfigurationFactory;
 use App\Fixers\LaravelBlade\Fixer as LaravelBladeFixer;
 use App\Fixers\LaravelBlade\NoUnusedImportsFixer as BladeAwareNoUnusedImportsFixer;
 use App\Fixers\LaravelBlade\SkipBladeFilesFixer;
@@ -135,6 +136,7 @@ final class FixerFactory
             new TypeAnnotationsOnlyFixer,
             new LaravelBladeFixer(resolve(BladeFormatter::class)),
             new PrettierCacheFingerprint,
+            ...ConfigurationFactory::workerRegisteredFixers(),
         ]);
 
         return $this;
