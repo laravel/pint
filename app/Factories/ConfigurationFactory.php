@@ -80,6 +80,11 @@ class ConfigurationFactory
     }
 
     /**
+     * The environment variable used to hand the "customRules" classes to parallel workers.
+     */
+    public const CUSTOM_RULES_ENV = 'PINT_CUSTOM_RULES';
+
+    /**
      * Instantiate the custom fixer classes registered under the "customRules"
      * key of the local configuration.
      *
@@ -87,7 +92,52 @@ class ConfigurationFactory
      */
     protected static function userRegisteredFixers()
     {
-        return collect(resolve(ConfigurationJsonRepository::class)->customFixers())
+        return self::instantiateFixers(resolve(ConfigurationJsonRepository::class)->customFixers());
+    }
+
+    /**
+     * Instantiate the custom fixer classes the main process handed to this
+     * parallel worker, which has no access to the "pint.json" file.
+     *
+     * @return array<int, FixerInterface>
+     */
+    public static function workerRegisteredFixers()
+    {
+        $classes = json_decode((string) getenv(self::CUSTOM_RULES_ENV), true);
+
+        return self::instantiateFixers(is_array($classes) ? $classes : []);
+    }
+
+    /**
+     * Expose the local "customRules" classes to the parallel workers spawned
+     * from this process, returning the previous value so it can be restored.
+     */
+    public static function exposeCustomFixersToWorkers(): string|false
+    {
+        $previous = getenv(self::CUSTOM_RULES_ENV);
+
+        putenv(self::CUSTOM_RULES_ENV.'='.json_encode(
+            resolve(ConfigurationJsonRepository::class)->customFixers()
+        ));
+
+        return $previous;
+    }
+
+    /**
+     * Restore the value returned by "exposeCustomFixersToWorkers".
+     */
+    public static function restoreCustomFixersEnvironment(string|false $previous): void
+    {
+        putenv($previous === false ? self::CUSTOM_RULES_ENV : self::CUSTOM_RULES_ENV.'='.$previous);
+    }
+
+    /**
+     * @param  array<int, string>  $classes
+     * @return array<int, FixerInterface>
+     */
+    protected static function instantiateFixers(array $classes)
+    {
+        return collect($classes)
             ->map(function (string $class) {
                 if (! class_exists($class)) {
                     abort(1, sprintf(

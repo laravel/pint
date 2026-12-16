@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Factories\ConfigurationFactory;
 use App\Factories\ConfigurationResolverFactory;
 use App\Output\ProgressOutput;
 use LaravelZero\Framework\Exceptions\ConsoleException;
@@ -61,21 +62,31 @@ class FixCode
             $this->progress->subscribe();
         }
 
-        /** @var array<string, array{appliedFixers: array<int, string>, diff: string}> $changes */
-        $changes = (new Runner(
-            $resolver->getFinder(),
-            $resolver->getFixers(),
-            $resolver->getDiffer(),
-            $this->events,
-            $this->errors,
-            $resolver->getLinter(),
-            $resolver->isDryRun(),
-            $resolver->getCacheManager(),
-            $resolver->getDirectory(),
-            $resolver->shouldStopOnViolation(),
-            $this->getParallelConfig($resolver),
-            $this->getWorkerInput($resolver),
-        ))->fix();
+        $previous = $this->input->getOption('parallel')
+            ? ConfigurationFactory::exposeCustomFixersToWorkers()
+            : null;
+
+        try {
+            /** @var array<string, array{appliedFixers: array<int, string>, diff: string}> $changes */
+            $changes = (new Runner(
+                $resolver->getFinder(),
+                $resolver->getFixers(),
+                $resolver->getDiffer(),
+                $this->events,
+                $this->errors,
+                $resolver->getLinter(),
+                $resolver->isDryRun(),
+                $resolver->getCacheManager(),
+                $resolver->getDirectory(),
+                $resolver->shouldStopOnViolation(),
+                $this->getParallelConfig($resolver),
+                $this->getWorkerInput($resolver),
+            ))->fix();
+        } finally {
+            if ($previous !== null) {
+                ConfigurationFactory::restoreCustomFixersEnvironment($previous);
+            }
+        }
 
         return tap([$totalFiles, $changes], fn () => $this->progress->unsubscribe());
     }
