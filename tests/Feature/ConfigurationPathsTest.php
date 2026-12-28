@@ -84,6 +84,19 @@ it('writes a cache file inside the project', function (string $cacheFile) {
     'new folders' => 'build/cache/.pint.cache',
 ]);
 
+it('rejects paths to inspect outside the project', function (string $path) {
+    $path = str_replace('{root}', $this->root, $path);
+
+    expect(fn () => runPintWithConfiguration($this->project, ['in' => [$path]]))
+        ->toThrow(ConsoleException::class, 'The [in] path ['.$path.'] must be inside');
+})->with([
+    'relative' => '../outside',
+    'absolute' => '{root}/outside',
+    'symlinked directory' => 'linked',
+    'glob' => '../*',
+    'glob matching the parent' => '.*/outside',
+]);
+
 it('extends a file anywhere inside the project', function () {
     [$statusCode] = runPintWithConfiguration($this->project, ['extend' => '../base.json'], 'package/pint.json');
 

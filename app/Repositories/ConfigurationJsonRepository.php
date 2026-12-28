@@ -39,9 +39,34 @@ class ConfigurationJsonRepository
      */
     public function finder()
     {
-        return collect($this->get())
+        $finder = collect($this->get())
             ->filter(fn ($value, $key) => in_array($key, $this->finderOptions))
             ->toArray();
+
+        if (isset($finder['in']) && $this->isProjectConfiguration()) {
+            $this->ensureIncludedPathsAreInsideProject((array) $finder['in']);
+        }
+
+        return $finder;
+    }
+
+    /**
+     * Ensure the directories matched by the given paths are located inside the project.
+     *
+     * @param  array<int, string>  $paths
+     * @return void
+     */
+    protected function ensureIncludedPathsAreInsideProject(array $paths)
+    {
+        foreach ($paths as $path) {
+            $directories = is_dir($path)
+                ? [$path]
+                : (glob($path, (defined('GLOB_BRACE') ? GLOB_BRACE : 0) | GLOB_ONLYDIR) ?: []);
+
+            foreach ($directories as $directory) {
+                $this->resolveProjectPath('in', $directory, $path);
+            }
+        }
     }
 
     /**
@@ -190,9 +215,11 @@ class ConfigurationJsonRepository
     /**
      * Resolve the given configuration path, ensuring it is located inside the project.
      *
+     * The configured value, when given, names the entry of "pint.json" in the error.
+     *
      * @return string
      */
-    protected function resolveProjectPath(string $option, string $path)
+    protected function resolveProjectPath(string $option, string $path, ?string $configured = null)
     {
         $existing = Path::isAbsolute($path) ? $path : Project::path().DIRECTORY_SEPARATOR.$path;
         $missing = [];
@@ -207,7 +234,7 @@ class ConfigurationJsonRepository
         $root = realpath(Project::path());
 
         if ($resolved === false || $root === false || in_array('..', $missing, true) || ! Path::isBasePath($root, $resolved)) {
-            abort(1, sprintf('The [%s] path [%s] must be inside the project.', $option, $path));
+            abort(1, sprintf('The [%s] path [%s] must be inside the project.', $option, $configured ?? $path));
         }
 
         return implode(DIRECTORY_SEPARATOR, [$resolved, ...$missing]);
