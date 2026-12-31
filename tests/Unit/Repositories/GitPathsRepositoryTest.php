@@ -45,3 +45,15 @@ it('includes renamed files that were modified after the rename', function () {
         $this->root.DIRECTORY_SEPARATOR.'new.php',
     ]);
 });
+
+it('includes files with paths quoted by Git', function () {
+    (new Process(['git', 'config', 'core.quotePath', 'true']))->mustRun();
+
+    file_put_contents($this->root.'/⚡index.php', "<?php\n");
+
+    $repository = new GitPathsRepository($this->root);
+    $expected = [$this->root.DIRECTORY_SEPARATOR.'⚡index.php'];
+
+    expect($repository->dirty())->toBe($expected)
+        ->and($repository->diff('HEAD'))->toBe($expected);
+});

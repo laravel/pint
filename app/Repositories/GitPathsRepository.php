@@ -85,6 +85,10 @@ class GitPathsRepository implements PathsRepository
     {
         $processedFileNames = $fileNames
             ->map(function ($file) {
+                if (str_starts_with($file, '"')) {
+                    $file = stripcslashes(substr($file, 1, -1));
+                }
+
                 if (PHP_OS_FAMILY === 'Windows') {
                     $file = str_replace('/', DIRECTORY_SEPARATOR, $file);
                 }
